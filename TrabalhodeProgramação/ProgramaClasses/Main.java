@@ -30,6 +30,7 @@ public class Main {
         System.out.println("6. Editar Transações");
         System.out.println("7. Apagar a Conta (Arquivo)");
         System.out.println("8. Encerrar");
+        System.out.println("9. Exportar Filtrado");
         System.out.println("=================================================================");
     }
 
@@ -74,7 +75,7 @@ public class Main {
                   System.out.println("Transferência Bem Sucedida! Foi movido um total de " + transferencia + " reais\n");
                   System.out.println("Atualmente a conta1 possui " + conta1.getSaldoAtual() + " reais e a ContaSecundária possui " + conta2.getSaldoAtual() + " reais");
                   Mes += 1;
-                }  catch (InputMismatchException | ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | SaldoInsuficienteException | DataInvalidaException e) {
+                } catch(InputMismatchException | ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | DataInvalidaException | SaldoInsuficienteException e){
                   System.err.println("[ERRO] " + e.getMessage());
                   System.err.println("Nenhum dado desta transação foi armazenado");
                 }
@@ -183,7 +184,7 @@ public class Main {
                   System.out.println("Foi removido um total de " + despesa + " reais do seu saldo" );
                   System.out.println("seu saldo atual é de " + conta1.getSaldoAtual() + " reais");
                   Mes += 1;
-                } catch (ValorInvalidoException | ArquivoDadosException | SaldoInsuficienteException | DataInvalidaException e) {
+                } catch(ValorInvalidoException | ArquivoDadosException | DataInvalidaException | SaldoInsuficienteException e){
                   System.err.println("[ERRO] Despesa não registada: " + e.getMessage());
                 }
                 break;
@@ -203,7 +204,7 @@ public class Main {
                   System.out.println("seu saldo atual é de " + conta1.getSaldoAtual() + " reais");
                   Mes += 1;
                 }
-         catch (ArquivoDadosException | ValorInvalidoException | DataInvalidaException e) {
+                catch (ArquivoDadosException | ValorInvalidoException | DataInvalidaException e){
                   System.err.println("[ERRO] Receita não registada: " + e.getMessage());
                 }
                 break;
@@ -228,16 +229,15 @@ public class Main {
                         ContaCSV.AlterarTransacaoArquivo(conta1,conta2);
                      break;
 
-                      default:
-                          System.out.println("Não existe essa ação, por ora essa operação vai ser cancelada");
-                          break;
+                     default:
+                        System.out.println("Não existe essa ação,por ora essa operação vai ser cancelada");
+                     break;
+                  }} catch(ArquivoDadosException | ValorInvalidoException | SaldoInsuficienteException e){
+                     System.err.println("[ERRO] " + e.getMessage() + ",tente novamente");
                   }
-               } catch (ArquivoDadosException | ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException | DataInvalidaException e) {
-                   System.err.println("[ERRO] " + e.getMessage() + ", tente novamente");
-               }
                   break;
 
-             case 7: //
+             case 7: // Apagar Arquivo
                try{
                   System.out.println("--> Tem certeza mesmo? você vai perder o cadastro e todas as transações armazenadas até agora.");
                   System.out.println(" (Digite - true - para apagar) | (Digite - false - para cancelar a operação)");
@@ -251,15 +251,69 @@ public class Main {
                   } else {
                      throw new IllegalArgumentException("[ERRO] A operação foi cancelada,tente novamente se quiser apagar o arquivo");
                   }
-               } catch (ArquivoDadosException | IllegalArgumentException e ) {
+               } catch (ArquivoDadosException | IllegalArgumentException e) {
                   System.err.println("[ERRO] " + e.getMessage());
                }
                break;
 
-             case 8:
+             case 8: // Encerrar Programa
                loop = false;
                break;
-             default:
+
+             case 9: // Exportar alguns filtros de extrato
+                  try{
+                     System.out.println("--> Você deseja exportar com qual tipo de Filtro? (digite 1 a 3)");
+                     System.out.println("(Temporal --> 1) | (Filtrada --> 2) | (CategoriaMensal -- 3)");
+                     int a = input.nextInt();
+                     switch(a){
+                        case 1: // Temporal --> entre dois meses
+                           System.out.println("--> De quais meses,respectivamente,inicio e fim,voce deseja exportar (1 a 12)");
+                           int inicio = input.nextInt();
+                           int fim = input.nextInt();
+
+                           if(inicio < 1 || fim > 12 || inicio > fim){
+                              throw new IllegalArgumentException();
+                           }
+
+                           ContaCSV.Exportar(conta1,YearMonth.of(2026 + maisAno,inicio),YearMonth.of(2026 + maisAno,fim));
+                           break;
+                        case 2: // Filtrado --> só uma categoria (todos os meses)
+                           System.out.println("(Alimentação --> 0) | (Transporte --> 1) | (Divída --> 2) | (Salário --> 3) ");
+                           System.out.println("         (Auxílio --> 4) | (Venda --> 5) | (Outros --> 6)");
+                           index = input.nextInt();
+                           categoria = Categoria.getTopico(index);
+
+                           ContaCSV.Exportar(conta1,categoria);
+                           break;
+                        case 3: // Filtrado por Categoria e Temporal (escolher um mes)
+                           System.out.println("(Alimentação --> 0) | (Transporte --> 1) | (Divída --> 2) | (Salário --> 3) ");
+                           System.out.println("         (Auxílio --> 4) | (Venda --> 5) | (Outros --> 6)");
+                           index = input.nextInt();
+                           categoria = Categoria.getTopico(index);
+
+                           System.out.println("--> Selecione o mês que você quer exportar (1 a 12)");
+                           int escolhido = input.nextInt();
+
+                           if(escolhido < 1 || escolhido > 12){
+                              throw new IllegalArgumentException();
+                           }
+
+                           mes = YearMonth.of(2026 + maisAno,escolhido);
+                           ContaCSV.Exportar(conta1,mes,categoria);
+                           break;
+                        default:
+                           System.out.println("Não existe essa ação,por ora essa operação vai ser cancelado");
+                           break;
+                     }} catch (InputMismatchException e) {
+                        System.err.println("[ERRO] Entrada inválida.");
+                        input.nextLine();
+                     } catch (IllegalArgumentException | ArrayIndexOutOfBoundsException e) {
+                        System.err.println("[ERRO] Valor fora do intervalo permitido (meses de 1 a 12, categorias de 0 a 6, e mês inicial <= final). Nada foi exportado.");
+                        input.nextLine();
+                     }
+               break;
+
+               default:
                 System.out.println("Essa opção não existe tente novamente");
                 break;
       }
@@ -304,13 +358,13 @@ public class Main {
             }
          }
 
-            try {
-                conta1 = new Conta(nome, saldoinicial);
-                conta2 = new Conta("ContaSecundária", 0);
-                ContaCSV.sincronizarContas(conta1, conta2);
-            } catch (ArrayIndexOutOfBoundsException | ValorInvalidoException | InputMismatchException | IllegalArgumentException | ArquivoDadosException | ContaNaoEncontradaException | DataInvalidaException e) {
-                System.err.println("[ERRO] " + e.getMessage());
-            }
+         try{
+            conta1 = new Conta(nome,saldoinicial);
+            conta2 = new Conta("ContaSecundária",0);
+            ContaCSV.sincronizarContas(conta1, conta2);
+         } catch(ArrayIndexOutOfBoundsException | ValorInvalidoException | InputMismatchException | IllegalArgumentException | ArquivoDadosException e){
+            System.err.println("[ERRO] " + e.getMessage());
+         }
 
         while(loop){
          AvancarTempo();
@@ -324,8 +378,8 @@ public class Main {
             System.err.println("[ERRO] apenas os numeros de 1 a 7 são validos nesta operação");
             input.nextLine();
          } catch(ArquivoDadosException e){
-             System.err.println("[ERRO] " + e.getMessage());
-             input.nextLine();
-         }
+            System.err.println("[ERRO] " + e.getMessage());
+         input.nextLine();
         }
-        }
+      }}
+   }

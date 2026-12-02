@@ -11,8 +11,14 @@ public abstract class Transacao {
     private String categoria;
 
     public Transacao(int id, LocalDate data, double valor,
-                     String descricao, String categoria) {
-
+                     String descricao, String categoria)
+            throws ValorInvalidoException, DataInvalidaException {
+        if (valor <= 0) {
+            throw new ValorInvalidoException("O valor da transação deve ser maior que zero.");
+        }
+        if (data == null || data.getYear() < 2020) {
+            throw new DataInvalidaException("A data da transação é inválida ou anterior a 2020.");
+        }
         this.id = id;
         this.data = data;
         this.valor = valor;

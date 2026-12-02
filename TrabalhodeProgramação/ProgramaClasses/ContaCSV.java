@@ -241,7 +241,7 @@ public class ContaCSV{
         System.out.println("[ERRO] ");
     }}
 
-    public static void AlterarTransacaoArquivo(Conta conta1,Conta conta2) throws ArquivoDadosException,ValorInvalidoException,SaldoInsuficienteException{  
+    public static void AlterarTransacaoArquivo(Conta conta1, Conta conta2) throws ArquivoDadosException, ValorInvalidoException, SaldoInsuficienteException, ContaNaoEncontradaException, DataInvalidaException {
         try{
             Scanner input = new Scanner(System.in);
             int k = 0;
@@ -292,7 +292,7 @@ public class ContaCSV{
         int ano = input.nextInt();
 
         if(mes < 1 || mes > 12 || ano < 2020 || ano > 2026){
-            throw new IllegalArgumentException("Uma das informações fornecida está fora do intervalo esclarecido acima");
+            throw new DataInvalidaException("Mês ou ano fora do intervalo permitido (Mês: 1 a 12 | Ano: 2020 a 2026).");
         }
 
         LocalDate data = LocalDate.of(ano,mes,dia); 

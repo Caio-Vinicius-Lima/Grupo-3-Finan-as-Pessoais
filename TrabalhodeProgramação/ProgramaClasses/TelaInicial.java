@@ -1,3 +1,6 @@
+package ProgramaClasses;
+
+import ProgramaExcecoes.*;
 import javax.swing.*;
 import javax.swing.border.*;
 import java.awt.*;
@@ -5,6 +8,7 @@ import java.awt.event.*;
 import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.time.format.TextStyle;
 import java.util.*;
 import java.util.List;
@@ -25,11 +29,23 @@ public class TelaInicial extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel containerTelas = new JPanel(cardLayout);
 
-    private Conta conta1 = new Conta("Usuário", 0.0);
-    private Conta conta2 = new Conta("Conta Secundária", 0.0);
+    private Conta conta1 = new Conta("Sem Cadastro", 0.0);
+    private Conta conta2 = new Conta("ContaSecundária", 0.0);
+    private String nomeTitular = null;
+    private double saldoInicialCadastro = 0.0;
+
+    // Controle de data sincronizado com ContaCSV e Main
+    private int mes = 1;
+    private int maisAno = 0;
+    private final int dia = (int) (Math.random() * 27 + 1);
+    private LocalDate dataAtual = LocalDate.of(2026, 1, dia);
+    private YearMonth mesRelatorio = YearMonth.from(dataAtual);
+
     private final NumberFormat moedaBR = NumberFormat.getCurrencyInstance(new Locale("pt", "BR"));
+    private final DateTimeFormatter formatoDataBR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
-
+    private JLabel lblStatusMenu;
+    private JLabel lblStatusMovimentacoes;
     private JLabel lblSaldoMovimentacoes;
     private JLabel lblMesRelatorio;
     private JLabel lblGanhosRelatorio;
@@ -39,19 +55,19 @@ public class TelaInicial extends JFrame {
     private JPanel painelCategoriasRelatorio;
 
     public TelaInicial() {
+        inicializarDadosCSV();
+
         setTitle("Sistema de Finanças Pessoais");
-        setSize(1024, 640);
+        setSize(1024, 680);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLocationRelativeTo(null);
         getContentPane().setBackground(COR_FUNDO);
         setLayout(new BorderLayout());
 
-
         JPanel linhaTopo = new JPanel();
         linhaTopo.setBackground(COR_BARRA_TITULO);
         linhaTopo.setPreferredSize(new Dimension(getWidth(), 2));
         add(linhaTopo, BorderLayout.NORTH);
-
 
         containerTelas.setBackground(COR_FUNDO);
         containerTelas.add(criarTelaMenu(), "MENU");
@@ -60,9 +76,47 @@ public class TelaInicial extends JFrame {
         containerTelas.add(criarTelaRelatorio(), "RELATORIO");
 
         add(containerTelas, BorderLayout.CENTER);
+        atualizarDadosTelas();
         cardLayout.show(containerTelas, "MENU");
     }
 
+    private void inicializarDadosCSV() {
+        try {
+            ContaCSV.CriarArquivo();
+            ContaCSV.LerCadastro();
+
+            if (ContaCSV.getNomeCadastro() != null) {
+                nomeTitular = ContaCSV.getNomeCadastro();
+                saldoInicialCadastro = ContaCSV.getSaldoCadastro();
+                mes = ContaCSV.getMaisMes() > 0 ? ContaCSV.getMaisMes() : 1;
+                maisAno = ContaCSV.getMaisAno();
+                dataAtual = (ContaCSV.getData() != null)
+                        ? ContaCSV.getData()
+                        : LocalDate.of(2026 + maisAno, mes, dia);
+                mesRelatorio = YearMonth.from(dataAtual);
+
+                conta1 = new Conta(nomeTitular, saldoInicialCadastro);
+                conta2 = new Conta("ContaSecundária", 0.0);
+                ContaCSV.sincronizarContas(conta1, conta2);
+            }
+        } catch (ArquivoDadosException | ValorInvalidoException | ContaNaoEncontradaException | DataInvalidaException e) {
+            System.err.println("[AVISO CSV GUI] " + e.getMessage());
+        }
+    }
+
+    private void avancarTempo() {
+        mes++;
+        if (mes > 12) {
+            mes = 1;
+            maisAno++;
+        }
+        dataAtual = LocalDate.of(2026 + maisAno, mes, dia);
+    }
+
+    private String textoStatusSistema() {
+        String usuario = (nomeTitular != null) ? nomeTitular : "Não cadastrado";
+        return "CONTA: " + usuario.toUpperCase() + "   |   DATA: " + dataAtual.format(formatoDataBR);
+    }
 
     private JPanel criarTelaMenu() {
         JPanel painel = new JPanel(new GridBagLayout());
@@ -72,41 +126,56 @@ public class TelaInicial extends JFrame {
         gbc.gridx = 0;
 
         gbc.gridy = 0;
-        gbc.insets = new Insets(0, 0, 50, 0);
+        gbc.insets = new Insets(0, 0, 14, 0);
         painel.add(criarLogoFinancas(), gbc);
+
+        lblStatusMenu = new JLabel(textoStatusSistema());
+        lblStatusMenu.setFont(new Font("SansSerif", Font.BOLD, 11));
+        lblStatusMenu.setForeground(COR_TEXTO_SECUNDARIO);
+        gbc.gridy = 1;
+        gbc.insets = new Insets(0, 0, 38, 0);
+        painel.add(lblStatusMenu, gbc);
 
         BotaoMenu btnCadastro = new BotaoMenu("C A D A S T R O", true, 480, 52);
         BotaoMenu btnMovimentacoes = new BotaoMenu("M O V I M E N T A Ç Ã O", true, 480, 52);
         BotaoMenu btnRelatorio = new BotaoMenu("R E L A T Ó R I O", true, 480, 52);
 
-        gbc.gridy = 1;
+        gbc.gridy = 2;
         gbc.insets = new Insets(0, 0, 18, 0);
         painel.add(btnCadastro, gbc);
 
-        gbc.gridy = 2;
+        gbc.gridy = 3;
         gbc.insets = new Insets(0, 0, 18, 0);
         painel.add(btnMovimentacoes, gbc);
 
-        gbc.gridy = 3;
+        gbc.gridy = 4;
         gbc.insets = new Insets(0, 0, 0, 0);
         painel.add(btnRelatorio, gbc);
-
 
         btnCadastro.addActionListener(e -> cardLayout.show(containerTelas, "CADASTRO"));
 
         btnMovimentacoes.addActionListener(e -> {
+            if (nomeTitular == null) {
+                JOptionPane.showMessageDialog(this, "Realize o cadastro antes de acessar as movimentações.", "Aviso", JOptionPane.WARNING_MESSAGE);
+                cardLayout.show(containerTelas, "CADASTRO");
+                return;
+            }
             atualizarDadosTelas();
             cardLayout.show(containerTelas, "MOVIMENTACOES");
         });
 
         btnRelatorio.addActionListener(e -> {
+            if (nomeTitular == null) {
+                JOptionPane.showMessageDialog(this, "Realize o cadastro antes de acessar o relatório.", "Aviso", JOptionPane.WARNING_MESSAGE);
+                cardLayout.show(containerTelas, "CADASTRO");
+                return;
+            }
             atualizarDadosTelas();
             cardLayout.show(containerTelas, "RELATORIO");
         });
 
         return painel;
     }
-
 
     private JPanel criarTelaCadastro() {
         JPanel painel = new JPanel(new GridBagLayout());
@@ -115,11 +184,9 @@ public class TelaInicial extends JFrame {
         GridBagConstraints gbc = new GridBagConstraints();
         gbc.gridx = 0;
 
-
         gbc.gridy = 0;
         gbc.insets = new Insets(0, 0, 35, 0);
         painel.add(criarLogoFinancas(), gbc);
-
 
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
@@ -129,14 +196,12 @@ public class TelaInicial extends JFrame {
         conteudo.add(criarCabecalhoSecao("NOVO USUÁRIO", "Cadastro"));
         conteudo.add(Box.createVerticalStrut(32));
 
-
         JLabel lblNome = criarLabelCampo("NOME COMPLETO");
         JTextField txtNome = criarCampoTextoComPlaceholder("Digite seu nome");
         conteudo.add(lblNome);
         conteudo.add(Box.createVerticalStrut(8));
         conteudo.add(txtNome);
         conteudo.add(Box.createVerticalStrut(26));
-
 
         JLabel lblSaldo = criarLabelCampo("SALDO INICIAL");
         JPanel linhaSaldo = new JPanel(new BorderLayout(8, 0));
@@ -153,7 +218,7 @@ public class TelaInicial extends JFrame {
         lblPrefixoRS.setForeground(COR_TEXTO_SECUNDARIO);
 
         JTextField txtSaldo = criarCampoTextoComPlaceholder("0,00");
-        txtSaldo.setBorder(null); // A borda inferior já está no painel linhaSaldo
+        txtSaldo.setBorder(null);
 
         linhaSaldo.add(lblPrefixoRS, BorderLayout.WEST);
         linhaSaldo.add(txtSaldo, BorderLayout.CENTER);
@@ -185,8 +250,8 @@ public class TelaInicial extends JFrame {
             String nomeDigitado = txtNome.getText().trim();
             String saldoDigitado = txtSaldo.getText().trim().replace(",", ".");
 
-            if (nomeDigitado.isEmpty() || nomeDigitado.equals("Digite seu nome")) {
-                JOptionPane.showMessageDialog(this, "Por favor, digite o seu nome completo.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            if (nomeDigitado.isEmpty() || nomeDigitado.equals("Digite seu nome") || nomeDigitado.matches(".*\\d.*")) {
+                JOptionPane.showMessageDialog(this, "Digite um nome válido (sem números).", "Aviso", JOptionPane.WARNING_MESSAGE);
                 return;
             }
 
@@ -194,20 +259,22 @@ public class TelaInicial extends JFrame {
                 double saldoInicial = (saldoDigitado.isEmpty() || saldoDigitado.equals("0.00"))
                         ? 0.0 : Double.parseDouble(saldoDigitado);
 
-                if (saldoInicial < 0) {
-                    throw new ValorInvalidoException("O saldo inicial não pode ser negativo.");
-                }
+                ContaCSV.CriarArquivo();
+                ContaCSV.Cadastrar(nomeDigitado, saldoInicial, dataAtual, mes, maisAno);
 
-                conta1 = new Conta(nomeDigitado, saldoInicial);
-                conta2 = new Conta("Conta Secundária", 0.0);
+                nomeTitular = nomeDigitado;
+                saldoInicialCadastro = saldoInicial;
+                conta1 = new Conta(nomeTitular, saldoInicialCadastro);
+                conta2 = new Conta("ContaSecundária", 0.0);
+                ContaCSV.sincronizarContas(conta1, conta2);
+
                 atualizarDadosTelas();
-
-                JOptionPane.showMessageDialog(this, "Conta cadastrada com sucesso para " + nomeDigitado + "!");
+                JOptionPane.showMessageDialog(this, "Conta cadastrada e salva no CSV para " + nomeDigitado + "!");
                 cardLayout.show(containerTelas, "MOVIMENTACOES");
 
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Digite um valor numérico válido para o saldo.", "Erro", JOptionPane.ERROR_MESSAGE);
-            } catch (ValorInvalidoException ex) {
+            } catch (ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | DataInvalidaException ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
             }
         });
@@ -223,17 +290,23 @@ public class TelaInicial extends JFrame {
         gbc.gridx = 0;
 
         gbc.gridy = 0;
-        gbc.insets = new Insets(0, 0, 30, 0);
+        gbc.insets = new Insets(0, 0, 22, 0);
         painel.add(criarLogoFinancas(), gbc);
 
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBackground(COR_FUNDO);
-        conteudo.setPreferredSize(new Dimension(460, 420));
+        conteudo.setPreferredSize(new Dimension(460, 480));
 
         conteudo.add(criarCabecalhoSecao("ÁREA FINANCEIRA", "Movimentações"));
-        conteudo.add(Box.createVerticalStrut(24));
+        conteudo.add(Box.createVerticalStrut(6));
 
+        lblStatusMovimentacoes = new JLabel(textoStatusSistema());
+        lblStatusMovimentacoes.setFont(new Font("SansSerif", Font.BOLD, 11));
+        lblStatusMovimentacoes.setForeground(COR_TEXTO_SECUNDARIO);
+        lblStatusMovimentacoes.setAlignmentX(Component.LEFT_ALIGNMENT);
+        conteudo.add(lblStatusMovimentacoes);
+        conteudo.add(Box.createVerticalStrut(18));
 
         JPanel cardSaldo = new JPanel();
         cardSaldo.setLayout(new BoxLayout(cardSaldo, BoxLayout.Y_AXIS));
@@ -258,15 +331,21 @@ public class TelaInicial extends JFrame {
         cardSaldo.add(lblSaldoMovimentacoes);
 
         conteudo.add(cardSaldo);
-        conteudo.add(Box.createVerticalStrut(22));
+        conteudo.add(Box.createVerticalStrut(20));
 
+        BotaoMenu btnTransferir = new BotaoMenu("TRANSFERIR PARA OUTRA CONTA", true, 460, 46);
+        BotaoMenu btnReceita = new BotaoMenu("INSERIR RECEITA", true, 460, 46);
+        BotaoMenu btnDespesa = new BotaoMenu("INSERIR DESPESA", true, 460, 46);
 
-        BotaoMenu btnTransferir = new BotaoMenu("TRANSFERIR PARA OUTRA CONTA", true, 460, 48);
-        BotaoMenu btnReceita = new BotaoMenu("INSERIR RECEITA", true, 460, 48);
-        BotaoMenu btnDespesa = new BotaoMenu("INSERIR DESPESA", true, 460, 48);
+        JPanel linhaInferior = new JPanel(new GridLayout(1, 2, 12, 0));
+        linhaInferior.setBackground(COR_FUNDO);
+        linhaInferior.setMaximumSize(new Dimension(460, 44));
+        linhaInferior.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        BotaoContorno btnHistorico = new BotaoContorno("VER HISTÓRICO");
         BotaoContorno btnVoltarMenu = new BotaoContorno("VOLTAR AO MENU");
-        btnVoltarMenu.setMaximumSize(new Dimension(460, 44));
-        btnVoltarMenu.setAlignmentX(Component.LEFT_ALIGNMENT);
+        linhaInferior.add(btnHistorico);
+        linhaInferior.add(btnVoltarMenu);
 
         btnTransferir.setAlignmentX(Component.LEFT_ALIGNMENT);
         btnReceita.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -278,7 +357,7 @@ public class TelaInicial extends JFrame {
         conteudo.add(Box.createVerticalStrut(12));
         conteudo.add(btnDespesa);
         conteudo.add(Box.createVerticalStrut(16));
-        conteudo.add(btnVoltarMenu);
+        conteudo.add(linhaInferior);
 
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 0, 0);
@@ -287,11 +366,11 @@ public class TelaInicial extends JFrame {
         btnTransferir.addActionListener(e -> abrirDialogoTransacao("TRANSFERENCIA"));
         btnReceita.addActionListener(e -> abrirDialogoTransacao("RECEITA"));
         btnDespesa.addActionListener(e -> abrirDialogoTransacao("DESPESA"));
+        btnHistorico.addActionListener(e -> mostrarHistoricoDialogo());
         btnVoltarMenu.addActionListener(e -> cardLayout.show(containerTelas, "MENU"));
 
         return painel;
     }
-
 
     private JPanel criarTelaRelatorio() {
         JPanel painel = new JPanel(new GridBagLayout());
@@ -307,18 +386,34 @@ public class TelaInicial extends JFrame {
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBackground(COR_FUNDO);
-        conteudo.setPreferredSize(new Dimension(460, 470));
+        conteudo.setPreferredSize(new Dimension(460, 475));
 
         conteudo.add(criarCabecalhoSecao("RESUMO MENSAL", "Relatório"));
-        conteudo.add(Box.createVerticalStrut(6));
+        conteudo.add(Box.createVerticalStrut(8));
 
-        lblMesRelatorio = new JLabel(formatarMesAtual());
-        lblMesRelatorio.setFont(new Font("SansSerif", Font.PLAIN, 12));
+        // Barra de navegação entre meses para acompanhar a evolução do CSV
+        JPanel barraMes = new JPanel(new BorderLayout());
+        barraMes.setBackground(COR_FUNDO);
+        barraMes.setMaximumSize(new Dimension(460, 28));
+        barraMes.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        lblMesRelatorio = new JLabel(formatarMes(mesRelatorio));
+        lblMesRelatorio.setFont(new Font("SansSerif", Font.BOLD, 12));
         lblMesRelatorio.setForeground(COR_TEXTO_SECUNDARIO);
-        lblMesRelatorio.setAlignmentX(Component.LEFT_ALIGNMENT);
-        conteudo.add(lblMesRelatorio);
-        conteudo.add(Box.createVerticalStrut(18));
 
+        JPanel botoesMes = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+        botoesMes.setBackground(COR_FUNDO);
+        BotaoContorno btnMesAnt = new BotaoContorno("<");
+        BotaoContorno btnMesProx = new BotaoContorno(">");
+        btnMesAnt.setPreferredSize(new Dimension(42, 24));
+        btnMesProx.setPreferredSize(new Dimension(42, 24));
+        botoesMes.add(btnMesAnt);
+        botoesMes.add(btnMesProx);
+
+        barraMes.add(lblMesRelatorio, BorderLayout.WEST);
+        barraMes.add(botoesMes, BorderLayout.EAST);
+        conteudo.add(barraMes);
+        conteudo.add(Box.createVerticalStrut(14));
 
         JPanel gradeCards = new JPanel(new GridLayout(2, 2, 12, 12));
         gradeCards.setBackground(COR_FUNDO);
@@ -333,7 +428,7 @@ public class TelaInicial extends JFrame {
         gradeCards.add(criarCardResumo("GANHOS", lblGanhosRelatorio, COR_CARD, COR_BORDA_SUTIL, Color.WHITE));
         gradeCards.add(criarCardResumo("GASTOS", lblGastosRelatorio, COR_CARD, COR_BORDA_SUTIL, COR_TEXTO_VERMELHO));
         gradeCards.add(criarCardResumo("TRANSFERIDO", lblTransferidoRelatorio, COR_CARD, COR_BORDA_SUTIL, Color.WHITE));
-        gradeCards.add(criarCardResumo("SALDO", lblSaldoRelatorio, COR_BOTAO, COR_BOTAO, Color.WHITE));
+        gradeCards.add(criarCardResumo("SALDO ACUMULADO", lblSaldoRelatorio, COR_BOTAO, COR_BOTAO, Color.WHITE));
 
         conteudo.add(gradeCards);
         conteudo.add(Box.createVerticalStrut(22));
@@ -365,7 +460,6 @@ public class TelaInicial extends JFrame {
         conteudo.add(painelCategoriasRelatorio);
         conteudo.add(Box.createVerticalStrut(24));
 
-
         JPanel painelBotoes = new JPanel(new GridLayout(1, 2, 12, 0));
         painelBotoes.setBackground(COR_FUNDO);
         painelBotoes.setMaximumSize(new Dimension(460, 46));
@@ -381,6 +475,16 @@ public class TelaInicial extends JFrame {
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 0, 0);
         painel.add(conteudo, gbc);
+
+        btnMesAnt.addActionListener(e -> {
+            mesRelatorio = mesRelatorio.minusMonths(1);
+            atualizarDadosTelas();
+        });
+
+        btnMesProx.addActionListener(e -> {
+            mesRelatorio = mesRelatorio.plusMonths(1);
+            atualizarDadosTelas();
+        });
 
         btnMenu.addActionListener(e -> cardLayout.show(containerTelas, "MENU"));
         btnNovaMov.addActionListener(e -> {
@@ -400,10 +504,16 @@ public class TelaInicial extends JFrame {
 
         JTextField txtValor = new JTextField();
         JTextField txtDescricao = new JTextField();
-        String[] categorias = {"Alimentacao", "Transporte", "Divida", "Salario", "Auxilio", "Venda", "Outros"};
+
+        // Puxa diretamente da classe Categoria para manter 100% de compatibilidade com o CSV
+        String[] categorias = new String[7];
+        for (int i = 0; i < 7; i++) {
+            categorias[i] = Categoria.getTopico(i);
+        }
         JComboBox<String> comboCategoria = new JComboBox<>(categorias);
 
         JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+        form.add(new JLabel("Data do Sistema: " + dataAtual.format(formatoDataBR)));
         form.add(new JLabel("Valor (R$):"));
         form.add(txtValor);
         form.add(new JLabel("Descrição:"));
@@ -418,48 +528,75 @@ public class TelaInicial extends JFrame {
             double valor = Double.parseDouble(txtValor.getText().trim().replace(",", "."));
             String descricao = txtDescricao.getText().trim().isEmpty() ? titulo : txtDescricao.getText().trim();
             String categoria = (String) comboCategoria.getSelectedItem();
-            int id = (int) (Math.random() * 1000000);
-            LocalDate hoje = LocalDate.now();
-
-            if (valor <= 0) {
-                throw new ValorInvalidoException("O valor da operação deve ser maior que zero.");
-            }
+            int id = (int) (Math.random() * 1000000000);
 
             if (tipo.equals("RECEITA")) {
-                Receita r = new Receita(id, hoje, valor, descricao, categoria);
+                Receita r = new Receita(id, dataAtual, valor, descricao, categoria);
                 conta1.adicionarTransacao(r);
-                JOptionPane.showMessageDialog(this, "Receita registrada com sucesso!");
+                ContaCSV.Adicionar(r);
+                JOptionPane.showMessageDialog(this, "Receita registrada e salva no CSV!");
 
             } else if (tipo.equals("DESPESA")) {
                 if (!conta1.saldo_Suficiente(valor)) {
                     throw new SaldoInsuficienteException("Saldo insuficiente para registrar esta despesa.");
                 }
-                Despesa d = new Despesa(id, hoje, valor, descricao, categoria);
+                Despesa d = new Despesa(id, dataAtual, valor, descricao, categoria);
                 conta1.adicionarTransacao(d);
-                JOptionPane.showMessageDialog(this, "Despesa registrada com sucesso!");
+                ContaCSV.Adicionar(d);
+                JOptionPane.showMessageDialog(this, "Despesa registrada e salva no CSV!");
 
             } else if (tipo.equals("TRANSFERENCIA")) {
-                Transferencia t = new Transferencia(id, hoje, valor, descricao, categoria, conta1, conta2);
+                Transferencia t = new Transferencia(id, dataAtual, valor, descricao, categoria, conta1, conta2);
                 t.realizar_Transferencia();
-                JOptionPane.showMessageDialog(this, "Transferência realizada com sucesso!");
+                ContaCSV.Adicionar(t);
+                JOptionPane.showMessageDialog(this, "Transferência realizada! Saldo ContaSecundária: " + moedaBR.format(conta2.getSaldoAtual()));
             }
 
+            // Mantém o relatório focado no mês em que a transação acabou de ocorrer e avança o calendário
+            mesRelatorio = YearMonth.from(dataAtual);
+            avancarTempo();
+            ContaCSV.AtualizarData(nomeTitular, saldoInicialCadastro, dataAtual, mes, maisAno);
             atualizarDadosTelas();
 
         } catch (NumberFormatException ex) {
             JOptionPane.showMessageDialog(this, "Digite um valor numérico válido.", "Erro", JOptionPane.ERROR_MESSAGE);
-        } catch (ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException ex) {
+        } catch (ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException | DataInvalidaException | ArquivoDadosException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Operação Recusada", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-    private void atualizarDadosTelas() {
-        double saldoAtual = conta1.getSaldoAtual();
-        lblSaldoMovimentacoes.setText(moedaBR.format(saldoAtual));
-        lblSaldoRelatorio.setText(moedaBR.format(saldoAtual));
+    private void mostrarHistoricoDialogo() {
+        List<Transacao> lista = conta1.getTransacao();
+        if (lista.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nenhuma transação registrada até o momento.", "Histórico", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
 
-        YearMonth mesAtual = YearMonth.now();
-        lblMesRelatorio.setText(formatarMesAtual());
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < lista.size(); i++) {
+            Transacao t = lista.get(i);
+            sb.append(String.format("%d) [%s] %s | %s | %s\n",
+                    (i + 1),
+                    t.getData().format(formatoDataBR),
+                    t.getDescricao(),
+                    t.getCategoria(),
+                    moedaBR.format(t.getValor())));
+        }
+
+        JTextArea area = new JTextArea(sb.toString(), 12, 48);
+        area.setEditable(false);
+        area.setFont(new Font("Monospaced", Font.PLAIN, 12));
+        JOptionPane.showMessageDialog(this, new JScrollPane(area), "Histórico de Transações (" + nomeTitular + ")", JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private void atualizarDadosTelas() {
+        if (lblStatusMenu != null) lblStatusMenu.setText(textoStatusSistema());
+        if (lblStatusMovimentacoes != null) lblStatusMovimentacoes.setText(textoStatusSistema());
+
+        double saldoAtual = conta1.getSaldoAtual();
+        if (lblSaldoMovimentacoes != null) lblSaldoMovimentacoes.setText(moedaBR.format(saldoAtual));
+        if (lblSaldoRelatorio != null) lblSaldoRelatorio.setText(moedaBR.format(conta1.getSaldoAtual2(mesRelatorio)));
+        if (lblMesRelatorio != null) lblMesRelatorio.setText(formatarMes(mesRelatorio));
 
         double ganhos = 0.0;
         double gastos = 0.0;
@@ -467,7 +604,7 @@ public class TelaInicial extends JFrame {
         Map<String, Double> gastosPorCategoria = new LinkedHashMap<>();
 
         for (Transacao t : conta1.getTransacao()) {
-            if (YearMonth.from(t.getData()).equals(mesAtual)) {
+            if (YearMonth.from(t.getData()).equals(mesRelatorio)) {
                 if (t instanceof Receita) {
                     ganhos += t.getValor();
                 } else if (t instanceof Despesa) {
@@ -479,31 +616,32 @@ public class TelaInicial extends JFrame {
             }
         }
 
-        lblGanhosRelatorio.setText(moedaBR.format(ganhos));
-        lblGastosRelatorio.setText(moedaBR.format(gastos));
-        lblTransferidoRelatorio.setText(moedaBR.format(transferido));
+        if (lblGanhosRelatorio != null) lblGanhosRelatorio.setText(moedaBR.format(ganhos));
+        if (lblGastosRelatorio != null) lblGastosRelatorio.setText(moedaBR.format(gastos));
+        if (lblTransferidoRelatorio != null) lblTransferidoRelatorio.setText(moedaBR.format(transferido));
 
-        painelCategoriasRelatorio.removeAll();
-        if (gastosPorCategoria.isEmpty()) {
-            JLabel lblVazio = new JLabel("Nenhuma despesa registrada neste mês.", SwingConstants.CENTER);
-            lblVazio.setFont(new Font("SansSerif", Font.PLAIN, 12));
-            lblVazio.setForeground(COR_PLACEHOLDER);
-            painelCategoriasRelatorio.add(lblVazio, BorderLayout.CENTER);
-        } else {
-            StringBuilder resumo = new StringBuilder("<html><center>");
-            gastosPorCategoria.forEach((cat, val) ->
-                    resumo.append("<b>").append(cat).append(":</b> ").append(moedaBR.format(val)).append(" &nbsp;&nbsp; ")
-            );
-            resumo.append("</center></html>");
-            JLabel lblResumoCat = new JLabel(resumo.toString(), SwingConstants.CENTER);
-            lblResumoCat.setFont(new Font("SansSerif", Font.PLAIN, 12));
-            lblResumoCat.setForeground(Color.WHITE);
-            painelCategoriasRelatorio.add(lblResumoCat, BorderLayout.CENTER);
+        if (painelCategoriasRelatorio != null) {
+            painelCategoriasRelatorio.removeAll();
+            if (gastosPorCategoria.isEmpty()) {
+                JLabel lblVazio = new JLabel("Nenhuma despesa registrada neste mês.", SwingConstants.CENTER);
+                lblVazio.setFont(new Font("SansSerif", Font.PLAIN, 12));
+                lblVazio.setForeground(COR_PLACEHOLDER);
+                painelCategoriasRelatorio.add(lblVazio, BorderLayout.CENTER);
+            } else {
+                StringBuilder resumo = new StringBuilder("<html><center>");
+                gastosPorCategoria.forEach((cat, val) ->
+                        resumo.append("<b>").append(cat).append(":</b> ").append(moedaBR.format(val)).append(" &nbsp;&nbsp; ")
+                );
+                resumo.append("</center></html>");
+                JLabel lblResumoCat = new JLabel(resumo.toString(), SwingConstants.CENTER);
+                lblResumoCat.setFont(new Font("SansSerif", Font.PLAIN, 12));
+                lblResumoCat.setForeground(Color.WHITE);
+                painelCategoriasRelatorio.add(lblResumoCat, BorderLayout.CENTER);
+            }
+            painelCategoriasRelatorio.revalidate();
+            painelCategoriasRelatorio.repaint();
         }
-        painelCategoriasRelatorio.revalidate();
-        painelCategoriasRelatorio.repaint();
     }
-
 
     private JLabel criarLogoFinancas() {
         JLabel lblLogo = new JLabel("F I N A N Ç A S");
@@ -603,13 +741,11 @@ public class TelaInicial extends JFrame {
         return card;
     }
 
-    private String formatarMesAtual() {
-        YearMonth ym = YearMonth.now();
-        String mes = ym.getMonth().getDisplayName(TextStyle.FULL, new Locale("pt", "BR"));
-        mes = mes.substring(0, 1).toUpperCase() + mes.substring(1);
-        return mes + " De " + ym.getYear();
+    private String formatarMes(YearMonth ym) {
+        String nomeMes = ym.getMonth().getDisplayName(TextStyle.FULL, new Locale("pt", "BR"));
+        nomeMes = nomeMes.substring(0, 1).toUpperCase() + nomeMes.substring(1);
+        return nomeMes + " de " + ym.getYear();
     }
-
 
     private static class BotaoMenu extends JButton {
         private final boolean comFaixaEsquerda;
@@ -649,7 +785,6 @@ public class TelaInicial extends JFrame {
             super.paintComponent(g);
         }
     }
-
 
     private static class BotaoContorno extends JButton {
         private boolean hover = false;

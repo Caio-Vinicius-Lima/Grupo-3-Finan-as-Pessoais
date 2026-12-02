@@ -74,7 +74,7 @@ public class Main {
                   System.out.println("Transferência Bem Sucedida! Foi movido um total de " + transferencia + " reais\n");
                   System.out.println("Atualmente a conta1 possui " + conta1.getSaldoAtual() + " reais e a ContaSecundária possui " + conta2.getSaldoAtual() + " reais");
                   Mes += 1;
-                } catch(InputMismatchException | ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | SaldoInsuficienteException e){
+                }  catch (InputMismatchException | ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | SaldoInsuficienteException | DataInvalidaException e) {
                   System.err.println("[ERRO] " + e.getMessage());
                   System.err.println("Nenhum dado desta transação foi armazenado");
                 }
@@ -183,7 +183,7 @@ public class Main {
                   System.out.println("Foi removido um total de " + despesa + " reais do seu saldo" );
                   System.out.println("seu saldo atual é de " + conta1.getSaldoAtual() + " reais");
                   Mes += 1;
-                } catch(ValorInvalidoException | ArquivoDadosException | SaldoInsuficienteException e){
+                } catch (ValorInvalidoException | ArquivoDadosException | SaldoInsuficienteException | DataInvalidaException e) {
                   System.err.println("[ERRO] Despesa não registada: " + e.getMessage());
                 }
                 break;
@@ -203,7 +203,7 @@ public class Main {
                   System.out.println("seu saldo atual é de " + conta1.getSaldoAtual() + " reais");
                   Mes += 1;
                 }
-                catch (ArquivoDadosException | ValorInvalidoException e){
+         catch (ArquivoDadosException | ValorInvalidoException | DataInvalidaException e) {
                   System.err.println("[ERRO] Receita não registada: " + e.getMessage());
                 }
                 break;
@@ -228,12 +228,13 @@ public class Main {
                         ContaCSV.AlterarTransacaoArquivo(conta1,conta2);
                      break;
 
-                     default:
-                        System.out.println("Não existe essa ação,por ora essa operação vai ser cancelada");
-                     break;
-                  }} catch(ArquivoDadosException | ValorInvalidoException | SaldoInsuficienteException e){
-                     System.err.println("[ERRO] " + e.getMessage() + ",tente novamente");
+                      default:
+                          System.out.println("Não existe essa ação, por ora essa operação vai ser cancelada");
+                          break;
                   }
+               } catch (ArquivoDadosException | ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException | DataInvalidaException e) {
+                   System.err.println("[ERRO] " + e.getMessage() + ", tente novamente");
+               }
                   break;
 
              case 7: //
@@ -303,13 +304,13 @@ public class Main {
             }
          }
 
-         try{
-            conta1 = new Conta(nome,saldoinicial);
-            conta2 = new Conta("ContaSecundária",0);
-            ContaCSV.sincronizarContas(conta1, conta2);
-         } catch(ArrayIndexOutOfBoundsException | ValorInvalidoException | InputMismatchException | IllegalArgumentException | ArquivoDadosException e){
-            System.err.println("[ERRO] " + e.getMessage());
-         }
+            try {
+                conta1 = new Conta(nome, saldoinicial);
+                conta2 = new Conta("ContaSecundária", 0);
+                ContaCSV.sincronizarContas(conta1, conta2);
+            } catch (ArrayIndexOutOfBoundsException | ValorInvalidoException | InputMismatchException | IllegalArgumentException | ArquivoDadosException | ContaNaoEncontradaException | DataInvalidaException e) {
+                System.err.println("[ERRO] " + e.getMessage());
+            }
 
         while(loop){
          AvancarTempo();
@@ -323,8 +324,8 @@ public class Main {
             System.err.println("[ERRO] apenas os numeros de 1 a 7 são validos nesta operação");
             input.nextLine();
          } catch(ArquivoDadosException e){
-            System.err.println("[ERRO] " + e.getMessage());
-         input.nextLine();
+             System.err.println("[ERRO] " + e.getMessage());
+             input.nextLine();
+         }
         }
-   }}
-   }
+        }

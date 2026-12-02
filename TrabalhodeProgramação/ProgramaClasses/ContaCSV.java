@@ -28,7 +28,7 @@ public class ContaCSV{
     public static void Adicionar(Transacao t) throws ArquivoDadosException {
         try{
             if (!Arquivo.isFile()) {
-                throw new ArquivoDadosException("[ERRO] o arquivo não existe");
+                throw new ArquivoDadosException("[ERRO] o arquivo não existe"); 
             }
 
             FileWriter escrever = new FileWriter(Arquivo,StandardCharsets.UTF_8,true);
@@ -36,7 +36,7 @@ public class ContaCSV{
             escrever.flush();
             escrever.close();
         } catch(IOException e){
-            throw new ArquivoDadosException("[ERRO] " + e.getMessage());
+            throw new ArquivoDadosException("[ERRO] " + e.getMessage());  
         }
     }
 
@@ -46,42 +46,42 @@ public class ContaCSV{
         try{
             BufferedReader ler = new BufferedReader(new FileReader(Arquivo));
             primeiraLinha = true;
-
+           
             while((linha = ler.readLine()) != null){
                 if (primeiraLinha) {
                     primeiraLinha = false;
                     continue;
                 }
+            
+            String[] partes = linha.split(";");
+            int id = Integer.parseInt(partes[0]);
+            LocalDate data = LocalDate.parse(partes[1]);
 
-                String[] partes = linha.split(";");
-                int id = Integer.parseInt(partes[0]);
-                LocalDate data = LocalDate.parse(partes[1]);
+            double valor = Double.parseDouble(partes[2]);
+            String descricao = partes[3];
+            String categoria = partes[4];
+            Transacao t;
+            String k = descricao.substring(0, descricao.indexOf(":"));
 
-                double valor = Double.parseDouble(partes[2]);
-                String descricao = partes[3];
-                String categoria = partes[4];
-                Transacao t;
-                String k = descricao.substring(0, descricao.indexOf(":"));
-
-                switch(k){
-                    case "Despesa":
-                        t = new Despesa(id,data,valor,descricao,categoria);
-                        break;
-                    case "Transferencia":
-                        t = new Transferencia(id,data,valor,descricao,categoria,c1,c2);
-                        break;
-                    case "Receita":
-                        t = new Receita(id,data,valor,descricao,categoria);
-                        break;
-                    default:
-                        System.out.println("Tipo não identificado na linha: " + linha);
-                        continue;
-                }
-                transacao.add(t);
+            switch(k){
+                case "Despesa":
+                    t = new Despesa(id,data,valor,descricao,categoria);
+                    break;
+                case "Transferencia":
+                    t = new Transferencia(id,data,valor,descricao,categoria,c1,c2);
+                    break;
+                case "Receita":
+                    t = new Receita(id,data,valor,descricao,categoria);
+                    break;
+                default:
+                    System.out.println("Tipo não identificado na linha: " + linha);
+                    continue;
             }
+            transacao.add(t);
+        }
             ler.close();
         } catch (IOException e) {
-            throw new ArquivoDadosException("[ERRO] " + e.getMessage());
+            throw new ArquivoDadosException("[ERRO] " + e.getMessage()); 
         } catch(DataInvalidaException e){
             System.err.println("[ERRO] Você não pode colocar datas muito nem muito no futuro (até 2077) quanto no passado (<= 2021) ");
         }
@@ -93,13 +93,13 @@ public class ContaCSV{
         saldo = 0;
         try{
             if (!Arquivo.isFile()) {
-                throw new ArquivoDadosException("[ERRO] o arquivo não existe");
+                throw new ArquivoDadosException("[ERRO] o arquivo não existe"); 
             }
             BufferedReader ler = new BufferedReader(new FileReader(Arquivo));
             String primeira = ler.readLine();
-            if (primeira == null){
-                return;
-            }
+                if (primeira == null){
+                    return;  
+                }
             String Lerlinha[] = primeira.split(";");
             nome = Lerlinha[5];
             saldo = Double.valueOf(Lerlinha[6]);
@@ -139,35 +139,35 @@ public class ContaCSV{
 
             if (Files.notExists(Arquivo.toPath())) {
                 Files.createFile(Arquivo.toPath());
-            }
+             }
         } catch(IOException e){
             System.err.println("[ERRO] " + e.getMessage());
-        }}
+    }}
 
     public static void AtualizarData(String nome, double saldo, LocalDate data, int mes, int ano) throws ArquivoDadosException {
         try{
-            if (!Arquivo.isFile()) {
-                throw new ArquivoDadosException("[ERRO] o arquivo não existe");
+            if (!Arquivo.isFile()) {  
+                throw new ArquivoDadosException("[ERRO] o arquivo não existe"); 
             }
 
-            List<String> linhas = new ArrayList(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8));
+            List<String> linhas = new ArrayList<>(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8));
             String novaLinha = "Id;data;valor;descricao;categoria;" + nome + ";" + saldo + ";" + data + ";" + mes + ";" + ano;
 
             linhas.set(0, novaLinha);
-            Files.write(Arquivo.toPath(),linhas,StandardCharsets.UTF_8);
+            Files.write(Arquivo.toPath(),linhas,StandardCharsets.UTF_8);   
         } catch(IOException e){
-            throw new ArquivoDadosException("[ERRO] " + e.getMessage());
+            throw new ArquivoDadosException("[ERRO] " + e.getMessage());  
         }
     }
 
     public static void Cadastrar(String nome,double saldo,LocalDate data,int mes,int ano) throws ValorInvalidoException,ArquivoDadosException {
-        if (!Arquivo.isFile()) {
-            throw new ArquivoDadosException("[ERRO] o arquivo não existe");
-        }
+            if (!Arquivo.isFile()) {
+                throw new ArquivoDadosException("[ERRO] o arquivo não existe"); 
+            }
 
-        if(saldo <= 0){
-            throw new ValorInvalidoException(" [ERRO] o saldo inicial não aceita números negativos nem nulos nesta operação");
-        }
+            if(saldo <= 0){
+                throw new ValorInvalidoException(" [ERRO] o saldo inicial não aceita números negativos nem nulos nesta operação");
+            }
         try{
             if(data == null){
                 data = LocalDate.now();
@@ -176,7 +176,7 @@ public class ContaCSV{
             BufferedReader ler = new BufferedReader(new FileReader(Arquivo));
             List<String> linhas = new ArrayList<>();
             while ((linha = ler.readLine()) != null) {
-                linhas.add(linha);
+               linhas.add(linha);
             }
             ler.close();
 
@@ -190,152 +190,152 @@ public class ContaCSV{
             FileWriter escrever = new FileWriter(Arquivo, StandardCharsets.UTF_8,false);
             for (int i = 0; i < linhas.size(); i++) {
                 escrever.write(linhas.get(i) + "\n");
-            }
+                }
             escrever.close();
-        } catch(IOException e){
-            throw new ArquivoDadosException("[ERRO] " + e.getMessage());
-        }}
+            } catch(IOException e){
+                throw new ArquivoDadosException("[ERRO] " + e.getMessage()); 
+            }}
 
 
     public static void ApagarArquivo() throws ArquivoDadosException{
-
+        
         try{
             boolean deletar = Files.deleteIfExists(Arquivo.toPath());
             if(deletar == false){
                 throw new ArquivoDadosException("O arquivo não está nesta pasta ou nem existe");
             } else{
                 System.out.println("Arquivo apagado com sucesso");
-            }} catch(IOException e){
-            throw new ArquivoDadosException("[ERRO] " + e.getMessage());
+        }} catch(IOException e){
+            throw new ArquivoDadosException("[ERRO] " + e.getMessage()); 
         }
     }
 
     public static void RemoverTransacaoArquivo(Conta conta) throws ArquivoDadosException {
-        try{
+    try{
 
-            if (!Arquivo.isFile()) {
-                throw new ArquivoDadosException("[ERRO] o arquivo não existe ou está em outra pasta");
-            }
+        if (!Arquivo.isFile()) {
+            throw new ArquivoDadosException("[ERRO] o arquivo não existe ou está em outra pasta"); 
+        }
 
-            Scanner input = new Scanner(System.in);
-            int a = 0;
-            List<String> linhas = new ArrayList(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8));
-            if (linhas.size() <= 1) {
-                System.out.println("Não há transações para remover");
-                return;
-            }
+        Scanner input = new Scanner(System.in);
+        int a = 0;
+        List<String> linhas = new ArrayList<>(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8)); 
+        if (linhas.size() <= 1) {
+            System.out.println("Não há transações para remover");
+            return;
+        }
 
-            conta.MostrarTransacoes();
-            System.out.println("--> Digite o número da Transação que você quer remover (Digite de 1 a " + (linhas.size() - 1) + ")");
-            int indice = input.nextInt();
+        conta.MostrarTransacoes();
+        System.out.println("--> Digite o número da Transação que você quer remover (Digite de 1 a " + (linhas.size() - 1) + ")"); 
+        int indice = input.nextInt();
 
-            if( indice < 1 || indice > (linhas.size() - 1)){
-                System.out.println("[ERRO] Transação inexistente ");
-                return;
-            }
+        if( indice < 1 || indice > (linhas.size() - 1)){
+            System.out.println("[ERRO] Transação inexistente ");
+            return;
+        }
 
-            linhas.remove(indice);
-            conta.removerTransacao(indice);
-            System.out.println("Transação " + indice + " removida com sucesso!");
-            Files.write(Arquivo.toPath(), linhas, StandardCharsets.UTF_8);
-        } catch(InputMismatchException | IOException e ){
-            System.out.println("[ERRO] ");
-        }}
+        linhas.remove(indice);
+        conta.removerTransacao(indice);
+        System.out.println("Transação " + indice + " removida com sucesso!");
+        Files.write(Arquivo.toPath(), linhas, StandardCharsets.UTF_8);  
+    } catch(InputMismatchException | IOException e ){
+        System.out.println("[ERRO] ");
+    }}
 
-    public static void AlterarTransacaoArquivo(Conta conta1,Conta conta2) throws ArquivoDadosException,ValorInvalidoException,SaldoInsuficienteException{
+    public static void AlterarTransacaoArquivo(Conta conta1,Conta conta2) throws ArquivoDadosException,ValorInvalidoException,SaldoInsuficienteException{  
         try{
             Scanner input = new Scanner(System.in);
             int k = 0;
-            List<String> linhas = new ArrayList(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8));
+            List<String> linhas = new ArrayList<>(Files.readAllLines(Arquivo.toPath(), StandardCharsets.UTF_8));  
 
-            if (linhas.size() - 1 < 1) {
-                System.out.println("Não há transações para alterar");
-                return;
+        if (linhas.size() - 1 < 1) {
+            System.out.println("Não há transações para alterar");
+            return;
+        }
+
+        conta1.MostrarTransacoes();
+
+        System.out.println("--> Digite o número da Transação que você quer alterar: (Digite de 1 a " + (linhas.size() - 1) + ")"); 
+        int indice = input.nextInt();
+
+        if (indice < 1 || indice > (linhas.size() - 1)) { 
+            System.out.println("[ERRO] Transação inexistente ");
+            return;
+        }
+
+        int id = (int) (Math.random() * 1000000000);
+
+        System.out.println("--> Agora digite o tipo de transição que voce deseja por: ");
+        System.out.println(" (1 --> Transferência | 2 --> Receita | 3 --> Despesa)");
+        while(true){
+            k = input.nextInt();
+            if (k < 1 || k > 3){
+                System.out.println("Essa opção não existe,tente novametne e digite o tipo pelo intervalo estabelecido");
+            } else{
+                break;
             }
+        }
 
-            conta1.MostrarTransacoes();
+        System.out.println("--> Digite o valor da transação");
+        double valor = input.nextDouble();
 
-            System.out.println("--> Digite o número da Transação que você quer alterar: (Digite de 1 a " + (linhas.size() - 1) + ")");
-            int indice = input.nextInt();
+        if ((!conta1.saldo_Suficiente(valor)) && (k % 2 == 1)) {
+            throw new SaldoInsuficienteException("A conta não tem saldo suficiente para esta operação");
+        }
 
-            if (indice < 1 || indice > (linhas.size() - 1)) {
-                System.out.println("[ERRO] Transação inexistente ");
-                return;
-            }
+        System.out.println("--> Digite o motivo para ocorrer essa transação");
+        input.nextLine();
+        String descricao = input.nextLine();
 
-            int id = (int) (Math.random() * 1000000000);
+        System.out.println("--> Digite a data: (Digite nos intervalos de Mês: 1 a 12 | Ano: 2020 a 2031)");
+        int dia = (int) (Math.random() * 27 + 1);
+        int mes = input.nextInt();
+        int ano = input.nextInt();
 
-            System.out.println("--> Agora digite o tipo de transição que voce deseja por: ");
-            System.out.println(" (1 --> Transferência | 2 --> Receita | 3 --> Despesa)");
-            while(true){
-                k = input.nextInt();
-                if (k < 1 || k > 3){
-                    System.out.println("Essa opção não existe,tente novametne e digite o tipo pelo intervalo estabelecido");
-                } else{
-                    break;
-                }
-            }
+        if(mes < 1 || mes > 12 || ano < 2020 || ano > 2031){
+            throw new IllegalArgumentException("Uma das informações fornecida está fora do intervalo esclarecido acima");
+        }
 
-            System.out.println("--> Digite o valor da transação");
-            double valor = input.nextDouble();
+        LocalDate data = LocalDate.of(ano,mes,dia); 
 
-            if ((!conta1.saldo_Suficiente(valor)) && (k % 2 == 1)) {
-                throw new SaldoInsuficienteException("A conta não tem saldo suficiente para esta operação");
-            }
+        System.out.println("--> Em qual tópico específico você deseja inserir? (número de 0 a 6)");
+        System.out.println("(Alimentação --> 0) | (Transporte --> 1) | (Divída --> 2) | (Salário --> 3) ");
+        System.out.println("          (Auxílio --> 4) | (Venda --> 5) | (Outros --> 6)");
+        int index = input.nextInt();
+        String categoria = Categoria.getTopico(index);
 
-            System.out.println("--> Digite o motivo para ocorrer essa transação");
-            input.nextLine();
-            String descricao = input.nextLine();
+        Transacao t;
+        switch(k){
+            case 1:
+                t = new Transferencia(id,data,valor,descricao,categoria,conta1,conta2);
+                break;
+            case 2:
+                t = new Receita(id,data,valor,descricao,categoria);
+                break;
+            case 3:
+                t = new Despesa(id,data,valor,descricao,categoria);
+                break;
+            default:
+                throw new InputMismatchException("Você digitou uma operação que não existe,a operação foi cancelada e nenhuma transação foi alterada");
+        }
+        
+        linhas.set(indice,formatarLinhaCSV(t));
+        Files.write(Arquivo.toPath(), linhas, StandardCharsets.UTF_8); 
+        conta1.alterarTransacao(indice,t);
+        sincronizarContas(conta1, conta2);
 
-            System.out.println("--> Digite a data: (Digite nos intervalos de Mês: 1 a 12 | Ano: 2020 a 2031)");
-            int dia = (int) (Math.random() * 27 + 1);
-            int mes = input.nextInt();
-            int ano = input.nextInt();
-
-            if(mes < 1 || mes > 12 || ano < 2020 || ano > 2031){
-                throw new IllegalArgumentException("Uma das informações fornecida está fora do intervalo esclarecido acima");
-            }
-
-            LocalDate data = LocalDate.of(ano,mes,dia);
-
-            System.out.println("--> Em qual tópico específico você deseja inserir? (número de 0 a 6)");
-            System.out.println("(Alimentação --> 0) | (Transporte --> 1) | (Divída --> 2) | (Salário --> 3) ");
-            System.out.println("          (Auxílio --> 4) | (Venda --> 5) | (Outros --> 6)");
-            int index = input.nextInt();
-            String categoria = Categoria.getTopico(index);
-
-            Transacao t;
-            switch(k){
-                case 1:
-                    t = new Transferencia(id,data,valor,descricao,categoria,conta1,conta2);
-                    break;
-                case 2:
-                    t = new Receita(id,data,valor,descricao,categoria);
-                    break;
-                case 3:
-                    t = new Despesa(id,data,valor,descricao,categoria);
-                    break;
-                default:
-                    throw new InputMismatchException("Você digitou uma operação que não existe,a operação foi cancelada e nenhuma transação foi alterada");
-            }
-
-            linhas.set(indice,formatarLinhaCSV(t));
-            Files.write(Arquivo.toPath(), linhas, StandardCharsets.UTF_8);
-            conta1.alterarTransacao(indice,t);
-            sincronizarContas(conta1, conta2);
-
-        } catch(ArrayIndexOutOfBoundsException | InputMismatchException | IOException e){
-            System.err.println(e.getMessage());
-            System.err.println("a operação foi cancelada e nenhuma transação foi alterada");
-        } catch(DataInvalidaException e){
-            System.err.println("[ERRO] Você não pode colocar datas muito nem muito no futuro (até 2031) quanto no passado (<= 2021) ");
-        }}
+    } catch(ArrayIndexOutOfBoundsException | InputMismatchException | IOException e){
+        System.err.println(e.getMessage());
+        System.err.println("a operação foi cancelada e nenhuma transação foi alterada");
+    } catch(DataInvalidaException e){
+        System.err.println("[ERRO] Você não pode colocar datas muito nem muito no futuro (até 2031) quanto no passado (<= 2021) ");
+    }}
 
     private static String formatarLinhaCSV(Transacao t) {
         return t.getId() + ";" + t.getData() + ";" + t.getValor() + ";" + t.getDescricao() + ";" + t.getCategoria();
     }
 
-    public static void sincronizarContas(Conta conta1, Conta conta2) throws ValorInvalidoException,ArquivoDadosException {
+    public static void sincronizarContas(Conta conta1, Conta conta2) throws ValorInvalidoException,ArquivoDadosException { 
 
         List<Transacao> atualizada = Recuperar(conta1, conta2);
         conta1.substituirTransacoes(atualizada);
@@ -375,7 +375,8 @@ public class ContaCSV{
 
                 escrever.write(formatarLinhaCSV(t) + ";" + efeito + "\n");
             }
-            escrever.write(";;;;;TOTAL;" + total + "\n");
+            escrever.write("TOTAL:" + total + "\n");
+            escrever.close();
         } catch (IOException e) {
             System.err.println("[ERRO] não foi possível exportar: " + e.getMessage());
             return false;

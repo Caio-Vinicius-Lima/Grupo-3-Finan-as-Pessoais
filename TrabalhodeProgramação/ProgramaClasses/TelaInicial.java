@@ -337,14 +337,16 @@ public class TelaInicial extends JFrame {
         BotaoMenu btnReceita = new BotaoMenu("INSERIR RECEITA", true, 460, 46);
         BotaoMenu btnDespesa = new BotaoMenu("INSERIR DESPESA", true, 460, 46);
 
-        JPanel linhaInferior = new JPanel(new GridLayout(1, 2, 12, 0));
+        JPanel linhaInferior = new JPanel(new GridLayout(1, 3, 10, 0));
         linhaInferior.setBackground(COR_FUNDO);
         linhaInferior.setMaximumSize(new Dimension(460, 44));
         linhaInferior.setAlignmentX(Component.LEFT_ALIGNMENT);
 
-        BotaoContorno btnHistorico = new BotaoContorno("VER HISTÓRICO");
-        BotaoContorno btnVoltarMenu = new BotaoContorno("VOLTAR AO MENU");
+        BotaoContorno btnHistorico = new BotaoContorno("HISTÓRICO");
+        BotaoContorno btnExportar = new BotaoContorno("EXPORTAR");
+        BotaoContorno btnVoltarMenu = new BotaoContorno("MENU");
         linhaInferior.add(btnHistorico);
+        linhaInferior.add(btnExportar);
         linhaInferior.add(btnVoltarMenu);
 
         btnTransferir.setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -367,6 +369,7 @@ public class TelaInicial extends JFrame {
         btnReceita.addActionListener(e -> abrirDialogoTransacao("RECEITA"));
         btnDespesa.addActionListener(e -> abrirDialogoTransacao("DESPESA"));
         btnHistorico.addActionListener(e -> mostrarHistoricoDialogo());
+        btnExportar.addActionListener(e -> abrirDialogoExportar());
         btnVoltarMenu.addActionListener(e -> cardLayout.show(containerTelas, "MENU"));
 
         return painel;
@@ -391,7 +394,6 @@ public class TelaInicial extends JFrame {
         conteudo.add(criarCabecalhoSecao("RESUMO MENSAL", "Relatório"));
         conteudo.add(Box.createVerticalStrut(8));
 
-        // Barra de navegação entre meses para acompanhar a evolução do CSV
         JPanel barraMes = new JPanel(new BorderLayout());
         barraMes.setBackground(COR_FUNDO);
         barraMes.setMaximumSize(new Dimension(460, 28));
@@ -495,6 +497,14 @@ public class TelaInicial extends JFrame {
         return painel;
     }
 
+    private String[] obterCategoriasSistema() {
+        String[] categorias = new String[7];
+        for (int i = 0; i < 7; i++) {
+            categorias[i] = Categoria.getTopico(i);
+        }
+        return categorias;
+    }
+
     private void abrirDialogoTransacao(String tipo) {
         String titulo = switch (tipo) {
             case "RECEITA" -> "Inserir Receita";
@@ -504,13 +514,7 @@ public class TelaInicial extends JFrame {
 
         JTextField txtValor = new JTextField();
         JTextField txtDescricao = new JTextField();
-
-        // Puxa diretamente da classe Categoria para manter 100% de compatibilidade com o CSV
-        String[] categorias = new String[7];
-        for (int i = 0; i < 7; i++) {
-            categorias[i] = Categoria.getTopico(i);
-        }
-        JComboBox<String> comboCategoria = new JComboBox<>(categorias);
+        JComboBox<String> comboCategoria = new JComboBox<>(obterCategoriasSistema());
 
         JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
         form.add(new JLabel("Data do Sistema: " + dataAtual.format(formatoDataBR)));
@@ -552,7 +556,6 @@ public class TelaInicial extends JFrame {
                 JOptionPane.showMessageDialog(this, "Transferência realizada! Saldo ContaSecundária: " + moedaBR.format(conta2.getSaldoAtual()));
             }
 
-            // Mantém o relatório focado no mês em que a transação acabou de ocorrer e avança o calendário
             mesRelatorio = YearMonth.from(dataAtual);
             avancarTempo();
             ContaCSV.AtualizarData(nomeTitular, saldoInicialCadastro, dataAtual, mes, maisAno);
@@ -562,6 +565,86 @@ public class TelaInicial extends JFrame {
             JOptionPane.showMessageDialog(this, "Digite um valor numérico válido.", "Erro", JOptionPane.ERROR_MESSAGE);
         } catch (ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException | DataInvalidaException | ArquivoDadosException ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Operação Recusada", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void abrirDialogoExportar() {
+        String[] opcoes = {
+                "1 - Temporal (Entre dois meses)",
+                "2 - Filtrada por Categoria (Todos os meses)",
+                "3 - Categoria e Mês específico"
+        };
+
+        String escolha = (String) JOptionPane.showInputDialog(
+                this,
+                "Selecione o tipo de filtro para exportar o extrato:",
+                "Exportar Extrato Filtrado",
+                JOptionPane.PLAIN_MESSAGE,
+                null,
+                opcoes,
+                opcoes[0]
+        );
+
+        if (escolha == null) return;
+
+        Integer[] meses = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12};
+        String[] categorias = obterCategoriasSistema();
+        int anoAtual = 2026 + maisAno;
+
+        try {
+            if (escolha.startsWith("1")) {
+                JComboBox<Integer> cbInicio = new JComboBox<>(meses);
+                JComboBox<Integer> cbFim = new JComboBox<>(meses);
+                JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+                form.add(new JLabel("Mês inicial (1 a 12):"));
+                form.add(cbInicio);
+                form.add(new JLabel("Mês final (1 a 12):"));
+                form.add(cbFim);
+
+                int res = JOptionPane.showConfirmDialog(this, form, "Exportar Temporal", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+                if (res != JOptionPane.OK_OPTION) return;
+
+                int inicio = (int) cbInicio.getSelectedItem();
+                int fim = (int) cbFim.getSelectedItem();
+                if (inicio > fim) {
+                    throw new IllegalArgumentException("O mês inicial não pode ser maior que o mês final.");
+                }
+
+                ContaCSV.Exportar(conta1, YearMonth.of(anoAtual, inicio), YearMonth.of(anoAtual, fim));
+                JOptionPane.showMessageDialog(this, "Extrato temporal exportado com sucesso!");
+
+            } else if (escolha.startsWith("2")) {
+                JComboBox<String> cbCat = new JComboBox<>(categorias);
+                JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+                form.add(new JLabel("Selecione a categoria:"));
+                form.add(cbCat);
+
+                int res = JOptionPane.showConfirmDialog(this, form, "Exportar por Categoria", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+                if (res != JOptionPane.OK_OPTION) return;
+
+                String categoria = (String) cbCat.getSelectedItem();
+                ContaCSV.Exportar(conta1, categoria);
+                JOptionPane.showMessageDialog(this, "Extrato da categoria '" + categoria + "' exportado com sucesso!");
+
+            } else if (escolha.startsWith("3")) {
+                JComboBox<String> cbCat = new JComboBox<>(categorias);
+                JComboBox<Integer> cbMes = new JComboBox<>(meses);
+                JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+                form.add(new JLabel("Selecione a categoria:"));
+                form.add(cbCat);
+                form.add(new JLabel("Selecione o mês (1 a 12):"));
+                form.add(cbMes);
+
+                int res = JOptionPane.showConfirmDialog(this, form, "Exportar Categoria e Mês", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+                if (res != JOptionPane.OK_OPTION) return;
+
+                String categoria = (String) cbCat.getSelectedItem();
+                int escolhido = (int) cbMes.getSelectedItem();
+                ContaCSV.Exportar(conta1, YearMonth.of(anoAtual, escolhido), categoria);
+                JOptionPane.showMessageDialog(this, "Extrato filtrado exportado com sucesso!");
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro na Exportação", JOptionPane.ERROR_MESSAGE);
         }
     }
 

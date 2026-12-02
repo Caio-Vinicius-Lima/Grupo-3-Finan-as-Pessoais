@@ -18,8 +18,13 @@ public Conta(String nome,double saldo_inicial){
         return new ArrayList<>(transacao);
     }
 
-    public void recuperarTransacao(){
-        transacao = ContaCSV.Recuperar(this,this);
+    public void recuperarTransacao() {
+        try {
+            transacao = ContaCSV.Recuperar(this, this);
+        } catch (ValorInvalidoException | ArquivoDadosException e) {
+            transacao = new ArrayList<>();
+            System.err.println("[AVISO] " + e.getMessage());
+        }
     }
 
     public void adicionarTransacao(Transacao t) {

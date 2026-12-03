@@ -3,6 +3,8 @@ Projeto para a 2ª e 3ª VA da disciplina de Programação 2 e POO da UABJ
 
 DIAGRAMA UML(ATUALIZADO):
 https://drive.google.com/file/d/1SOafk66Hxep0-MjcPPPP2AMqUUkDhDue/view?usp=sharing
+APRESENTAÇÃO(Canva):
+https://canva.link/ds5e9hz4f4x3fpu
 
 Como executar o código?
 

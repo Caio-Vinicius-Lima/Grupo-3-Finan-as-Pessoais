@@ -5,8 +5,15 @@ DIAGRAMA UML(ATUALIZADO):
 https://drive.google.com/file/d/1SOafk66Hxep0-MjcPPPP2AMqUUkDhDue/view?usp=sharing
 
 Como executar o código?
-cd TrabalhodeProgramação
-javac -encoding UTF-8 ProgramaExcecoes\*.java ProgramaClasses\*.java
+
+ Passo 0: cd TrabalhodeProgramação
+Faz a busca dos arquivos.
+
+ Passo 1: javac -encoding UTF-8 ProgramaExcecoes\*.java ProgramaClasses\*.java
+ Manda compilar todos os arquivos .java das duas pastas ao mesmo tempo, permitindo que as classes de ProgramaClasses enxerguem as exceções de ProgramaExcecoes sem erro de referência.
+ 
+Passo 2/3:
+Executar os codigos
 java ProgramaClasses.TelaInicial(Interface Java Swing)
 
 java ProgramaClasses.Main (Terminal)

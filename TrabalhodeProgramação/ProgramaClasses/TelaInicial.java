@@ -732,11 +732,23 @@ public class TelaInicial extends JFrame {
         if (confirmar != JOptionPane.YES_OPTION) return;
 
         try {
-            ContaCSV.RemoverTransacaoArquivo(conta1, indice + 1);
+            List<Transacao> copia = new ArrayList<>(conta1.getTransacao());
+            copia.remove(indice);
+
+            ContaCSV.ApagarArquivo();
+            ContaCSV.CriarArquivo();
+            ContaCSV.Cadastrar(nomeTitular, saldoInicialCadastro, dataAtual, mes, maisAno);
+            for (Transacao t : copia) {
+                ContaCSV.Adicionar(t);
+            }
+
+            conta1 = new Conta(nomeTitular, saldoInicialCadastro);
+            conta2 = new Conta("ContaSecundária", 0.0);
             ContaCSV.sincronizarContas(conta1, conta2);
+
             atualizarDadosTelas();
             JOptionPane.showMessageDialog(this, "Transação excluída com sucesso!");
-        } catch (ArquivoDadosException | ValorInvalidoException ex) {
+        } catch (ArquivoDadosException | ValorInvalidoException | ContaNaoEncontradaException ex) {
             JOptionPane.showMessageDialog(
                     this,
                     ex.getMessage(),
@@ -860,7 +872,7 @@ public class TelaInicial extends JFrame {
             atualizarDadosTelas();
             JOptionPane.showMessageDialog(this, "Conta e arquivo CSV apagados com sucesso!");
 
-        } catch (ArquivoDadosException | ValorInvalidoException ex) {
+        } catch (ArquivoDadosException ex){
             JOptionPane.showMessageDialog(this, "Erro ao apagar o arquivo: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }

@@ -15,7 +15,7 @@ public abstract class Transacao {
         if (valor <= 0) {
             throw new ValorInvalidoException("O valor da transação deve ser maior que zero.");
         }
-        if (data == null || (data.getYear() < 2020 && data.getYear() > 2032)) {
+        if (data == null || (data.getYear() < 2021 || data.getYear() > 2031)) {
             throw new DataInvalidaException("A data da transação é inválida,as transações devem estar entre 2021 até 2031 .");
         }
         this.id = id;

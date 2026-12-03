@@ -34,7 +34,7 @@ public class TelaInicial extends JFrame {
     private String nomeTitular = null;
     private double saldoInicialCadastro = 0.0;
 
-    // Controle de data sincronizado com ContaCSV e Main
+    // Lógica original de data sincronizada com ContaCSV
     private int mes = 1;
     private int maisAno = 0;
     private final int dia = (int) (Math.random() * 27 + 1);
@@ -88,7 +88,7 @@ public class TelaInicial extends JFrame {
             if (ContaCSV.getNomeCadastro() != null) {
                 nomeTitular = ContaCSV.getNomeCadastro();
                 saldoInicialCadastro = ContaCSV.getSaldoCadastro();
-                mes = ContaCSV.getMaisMes() > 0 ? ContaCSV.getMaisMes() : 1;
+                mes = (ContaCSV.getMaisMes() > 0) ? ContaCSV.getMaisMes() : 1;
                 maisAno = ContaCSV.getMaisAno();
                 dataAtual = (ContaCSV.getData() != null)
                         ? ContaCSV.getData()
@@ -99,7 +99,7 @@ public class TelaInicial extends JFrame {
                 conta2 = new Conta("ContaSecundária", 0.0);
                 ContaCSV.sincronizarContas(conta1, conta2);
             }
-        } catch (ArquivoDadosException | ValorInvalidoException | ContaNaoEncontradaException | DataInvalidaException e) {
+        } catch (ArquivoDadosException | ValorInvalidoException | ContaNaoEncontradaException e) {
             System.err.println("[AVISO CSV GUI] " + e.getMessage());
         }
     }
@@ -133,24 +133,33 @@ public class TelaInicial extends JFrame {
         lblStatusMenu.setFont(new Font("SansSerif", Font.BOLD, 11));
         lblStatusMenu.setForeground(COR_TEXTO_SECUNDARIO);
         gbc.gridy = 1;
-        gbc.insets = new Insets(0, 0, 38, 0);
+        gbc.insets = new Insets(0, 0, 34, 0);
         painel.add(lblStatusMenu, gbc);
 
         BotaoMenu btnCadastro = new BotaoMenu("C A D A S T R O", true, 480, 52);
         BotaoMenu btnMovimentacoes = new BotaoMenu("M O V I M E N T A Ç Ã O", true, 480, 52);
         BotaoMenu btnRelatorio = new BotaoMenu("R E L A T Ó R I O", true, 480, 52);
 
+        BotaoContorno btnApagarConta = new BotaoContorno("A P A G A R   C O N T A");
+        btnApagarConta.setForeground(COR_TEXTO_VERMELHO);
+        btnApagarConta.setPreferredSize(new Dimension(480, 44));
+
         gbc.gridy = 2;
-        gbc.insets = new Insets(0, 0, 18, 0);
+        gbc.insets = new Insets(0, 0, 16, 0);
         painel.add(btnCadastro, gbc);
 
         gbc.gridy = 3;
-        gbc.insets = new Insets(0, 0, 18, 0);
+        gbc.insets = new Insets(0, 0, 16, 0);
         painel.add(btnMovimentacoes, gbc);
 
         gbc.gridy = 4;
-        gbc.insets = new Insets(0, 0, 0, 0);
+        gbc.insets = new Insets(0, 0, 22, 0);
         painel.add(btnRelatorio, gbc);
+
+        gbc.gridy = 5;
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+        gbc.insets = new Insets(0, 0, 0, 0);
+        painel.add(btnApagarConta, gbc);
 
         btnCadastro.addActionListener(e -> cardLayout.show(containerTelas, "CADASTRO"));
 
@@ -173,6 +182,8 @@ public class TelaInicial extends JFrame {
             atualizarDadosTelas();
             cardLayout.show(containerTelas, "RELATORIO");
         });
+
+        btnApagarConta.addActionListener(e -> confirmarEApagarConta());
 
         return painel;
     }
@@ -274,7 +285,7 @@ public class TelaInicial extends JFrame {
 
             } catch (NumberFormatException ex) {
                 JOptionPane.showMessageDialog(this, "Digite um valor numérico válido para o saldo.", "Erro", JOptionPane.ERROR_MESSAGE);
-            } catch (ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException | DataInvalidaException ex) {
+            } catch (ValorInvalidoException | ArquivoDadosException | ContaNaoEncontradaException ex) {
                 JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
             }
         });
@@ -337,15 +348,17 @@ public class TelaInicial extends JFrame {
         BotaoMenu btnReceita = new BotaoMenu("INSERIR RECEITA", true, 460, 46);
         BotaoMenu btnDespesa = new BotaoMenu("INSERIR DESPESA", true, 460, 46);
 
-        JPanel linhaInferior = new JPanel(new GridLayout(1, 3, 10, 0));
+        JPanel linhaInferior = new JPanel(new GridLayout(1, 4, 8, 0));
         linhaInferior.setBackground(COR_FUNDO);
         linhaInferior.setMaximumSize(new Dimension(460, 44));
         linhaInferior.setAlignmentX(Component.LEFT_ALIGNMENT);
 
         BotaoContorno btnHistorico = new BotaoContorno("HISTÓRICO");
+        BotaoContorno btnEditar = new BotaoContorno("EDITAR");
         BotaoContorno btnExportar = new BotaoContorno("EXPORTAR");
         BotaoContorno btnVoltarMenu = new BotaoContorno("MENU");
         linhaInferior.add(btnHistorico);
+        linhaInferior.add(btnEditar);
         linhaInferior.add(btnExportar);
         linhaInferior.add(btnVoltarMenu);
 
@@ -369,6 +382,7 @@ public class TelaInicial extends JFrame {
         btnReceita.addActionListener(e -> abrirDialogoTransacao("RECEITA"));
         btnDespesa.addActionListener(e -> abrirDialogoTransacao("DESPESA"));
         btnHistorico.addActionListener(e -> mostrarHistoricoDialogo());
+        btnEditar.addActionListener(e -> abrirDialogoEditarTransacao());
         btnExportar.addActionListener(e -> abrirDialogoExportar());
         btnVoltarMenu.addActionListener(e -> cardLayout.show(containerTelas, "MENU"));
 
@@ -568,6 +582,100 @@ public class TelaInicial extends JFrame {
         }
     }
 
+    private void abrirDialogoEditarTransacao() {
+        List<Transacao> lista = new ArrayList<>(conta1.getTransacao());
+        if (lista.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Nenhuma transação registrada para editar.", "Editar Transação", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        String[] itens = new String[lista.size()];
+        for (int i = 0; i < lista.size(); i++) {
+            Transacao t = lista.get(i);
+            itens[i] = String.format("%d) [%s] %s | %s",
+                    (i + 1),
+                    t.getData().format(formatoDataBR),
+                    t.getDescricao(),
+                    moedaBR.format(t.getValor()));
+        }
+
+        JComboBox<String> comboTransacoes = new JComboBox<>(itens);
+        int escolha = JOptionPane.showConfirmDialog(
+                this,
+                comboTransacoes,
+                "Selecione a transação para editar",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+        );
+
+        if (escolha != JOptionPane.OK_OPTION) return;
+
+        int indice = comboTransacoes.getSelectedIndex();
+        Transacao antiga = lista.get(indice);
+
+        String descLimpa = antiga.getDescricao().replaceFirst("^(Receita|Despesa|Transferencia|Transferência):\\s*", "");
+
+        JTextField txtValor = new JTextField(String.format(Locale.US, "%.2f", antiga.getValor()));
+        JTextField txtDescricao = new JTextField(descLimpa);
+        JComboBox<String> comboCategoria = new JComboBox<>(obterCategoriasSistema());
+        comboCategoria.setSelectedItem(antiga.getCategoria());
+
+        JPanel form = new JPanel(new GridLayout(0, 1, 6, 6));
+        form.add(new JLabel("Data original: " + antiga.getData().format(formatoDataBR)));
+        form.add(new JLabel("Novo Valor (R$):"));
+        form.add(txtValor);
+        form.add(new JLabel("Nova Descrição:"));
+        form.add(txtDescricao);
+        form.add(new JLabel("Nova Categoria:"));
+        form.add(comboCategoria);
+
+        int confirmar = JOptionPane.showConfirmDialog(this, form, "Editar Transação", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+        if (confirmar != JOptionPane.OK_OPTION) return;
+
+        try {
+            double novoValor = Double.parseDouble(txtValor.getText().trim().replace(",", "."));
+            String novaDesc = txtDescricao.getText().trim().isEmpty() ? descLimpa : txtDescricao.getText().trim();
+            String novaCat = (String) comboCategoria.getSelectedItem();
+
+            if (antiga instanceof Despesa || antiga instanceof Transferencia) {
+                double saldoDisponivel = conta1.getSaldoAtual() + antiga.getValor();
+                if (novoValor > saldoDisponivel) {
+                    throw new SaldoInsuficienteException("Saldo insuficiente para o novo valor informado.");
+                }
+            }
+
+            Transacao editada;
+            if (antiga instanceof Receita) {
+                editada = new Receita(antiga.getId(), antiga.getData(), novoValor, novaDesc, novaCat);
+            } else if (antiga instanceof Despesa) {
+                editada = new Despesa(antiga.getId(), antiga.getData(), novoValor, novaDesc, novaCat);
+            } else {
+                editada = new Transferencia(antiga.getId(), antiga.getData(), novoValor, novaDesc, novaCat, conta1, conta2);
+            }
+
+            lista.set(indice, editada);
+
+            ContaCSV.ApagarArquivo();
+            ContaCSV.CriarArquivo();
+            ContaCSV.Cadastrar(nomeTitular, saldoInicialCadastro, dataAtual, mes, maisAno);
+            for (Transacao t : lista) {
+                ContaCSV.Adicionar(t);
+            }
+
+            conta1 = new Conta(nomeTitular, saldoInicialCadastro);
+            conta2 = new Conta("ContaSecundária", 0.0);
+            ContaCSV.sincronizarContas(conta1, conta2);
+
+            atualizarDadosTelas();
+            JOptionPane.showMessageDialog(this, "Transação atualizada com sucesso!");
+
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Digite um valor numérico válido.", "Erro", JOptionPane.ERROR_MESSAGE);
+        } catch (ValorInvalidoException | SaldoInsuficienteException | ContaNaoEncontradaException | DataInvalidaException | ArquivoDadosException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Operação Recusada", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void abrirDialogoExportar() {
         String[] opcoes = {
                 "1 - Temporal (Entre dois meses)",
@@ -645,6 +753,45 @@ public class TelaInicial extends JFrame {
             }
         } catch (Exception ex) {
             JOptionPane.showMessageDialog(this, ex.getMessage(), "Erro na Exportação", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void confirmarEApagarConta() {
+        if (nomeTitular == null) {
+            JOptionPane.showMessageDialog(this, "Nenhuma conta cadastrada para apagar.", "Aviso", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int confirmacao = JOptionPane.showConfirmDialog(
+                this,
+                "Tem certeza mesmo?\nVocê vai perder o cadastro e todas as transações armazenadas até agora.",
+                "Confirmar Exclusão da Conta",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (confirmacao != JOptionPane.YES_OPTION) {
+            return;
+        }
+
+        try {
+            ContaCSV.ApagarArquivo();
+            ContaCSV.CriarArquivo();
+
+            nomeTitular = null;
+            saldoInicialCadastro = 0.0;
+            conta1 = new Conta("Sem Cadastro", 0.0);
+            conta2 = new Conta("ContaSecundária", 0.0);
+            mes = 1;
+            maisAno = 0;
+            dataAtual = LocalDate.of(2026, 1, dia);
+            mesRelatorio = YearMonth.from(dataAtual);
+
+            atualizarDadosTelas();
+            JOptionPane.showMessageDialog(this, "Conta e arquivo CSV apagados com sucesso!");
+
+        } catch (ArquivoDadosException ex) {
+            JOptionPane.showMessageDialog(this, "Erro ao apagar o arquivo: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 

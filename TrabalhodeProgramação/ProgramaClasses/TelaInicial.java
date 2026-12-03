@@ -29,8 +29,9 @@ public class TelaInicial extends JFrame {
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel containerTelas = new JPanel(cardLayout);
 
-    private Conta conta1 = new Conta("Sem Cadastro", 0.0);
-    private Conta conta2 = new Conta("ContaSecundária", 0.0);
+    private Conta conta1;
+    private Conta conta2;
+
     private String nomeTitular = null;
     private double saldoInicialCadastro = 0.0;
 
@@ -82,6 +83,10 @@ public class TelaInicial extends JFrame {
 
     private void inicializarDadosCSV() {
         try {
+             
+            conta1 = new Conta("Sem Cadastro", 0.0);
+            conta2 = new Conta("ContaSecundária", 0.0);
+
             ContaCSV.CriarArquivo();
             ContaCSV.LerCadastro();
 
@@ -307,7 +312,7 @@ public class TelaInicial extends JFrame {
         JPanel conteudo = new JPanel();
         conteudo.setLayout(new BoxLayout(conteudo, BoxLayout.Y_AXIS));
         conteudo.setBackground(COR_FUNDO);
-        conteudo.setPreferredSize(new Dimension(460, 480));
+        conteudo.setPreferredSize(new Dimension(460, 530));
 
         conteudo.add(criarCabecalhoSecao("ÁREA FINANCEIRA", "Movimentações"));
         conteudo.add(Box.createVerticalStrut(6));
@@ -357,6 +362,7 @@ public class TelaInicial extends JFrame {
         BotaoContorno btnEditar = new BotaoContorno("EDITAR");
         BotaoContorno btnExportar = new BotaoContorno("EXPORTAR");
         BotaoContorno btnVoltarMenu = new BotaoContorno("MENU");
+        BotaoMenu btnExcluir = new BotaoMenu("EXCLUIR UMA TRANSAÇÃO", true, 460, 40);
         linhaInferior.add(btnHistorico);
         linhaInferior.add(btnEditar);
         linhaInferior.add(btnExportar);
@@ -373,6 +379,9 @@ public class TelaInicial extends JFrame {
         conteudo.add(btnDespesa);
         conteudo.add(Box.createVerticalStrut(16));
         conteudo.add(linhaInferior);
+        conteudo.add(Box.createVerticalStrut(10));
+        btnExcluir.setAlignmentX(Component.LEFT_ALIGNMENT);
+        conteudo.add(btnExcluir);
 
         gbc.gridy = 1;
         gbc.insets = new Insets(0, 0, 0, 0);
@@ -383,6 +392,7 @@ public class TelaInicial extends JFrame {
         btnDespesa.addActionListener(e -> abrirDialogoTransacao("DESPESA"));
         btnHistorico.addActionListener(e -> mostrarHistoricoDialogo());
         btnEditar.addActionListener(e -> abrirDialogoEditarTransacao());
+        btnExcluir.addActionListener(e -> abrirDialogoExcluirTransacao());
         btnExportar.addActionListener(e -> abrirDialogoExportar());
         btnVoltarMenu.addActionListener(e -> cardLayout.show(containerTelas, "MENU"));
 
@@ -676,6 +686,66 @@ public class TelaInicial extends JFrame {
         }
     }
 
+    private void abrirDialogoExcluirTransacao() {
+        List<Transacao> lista = conta1.getTransacao();
+        if (lista.isEmpty()) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nenhuma transação registrada para excluir.",
+                    "Excluir Transação",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        String[] itens = new String[lista.size()];
+        for (int i = 0; i < lista.size(); i++) {
+            Transacao t = lista.get(i);
+            itens[i] = String.format("%d) [%s] %s | %s",
+                    (i + 1),
+                    t.getData().format(formatoDataBR),
+                    t.getDescricao(),
+                    moedaBR.format(t.getValor()));
+        }
+
+        JComboBox<String> comboTransacoes = new JComboBox<>(itens);
+        int escolha = JOptionPane.showConfirmDialog(
+                this,
+                comboTransacoes,
+                "Selecione a transação para excluir",
+                JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE
+        );
+        if (escolha != JOptionPane.OK_OPTION) return;
+
+        int indice = comboTransacoes.getSelectedIndex();
+        Transacao selecionada = lista.get(indice);
+        int confirmar = JOptionPane.showConfirmDialog(
+                this,
+                "Deseja excluir esta transação?\n\n"
+                        + selecionada.getDescricao() + " | "
+                        + moedaBR.format(selecionada.getValor()),
+                "Confirmar Exclusão",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+        if (confirmar != JOptionPane.YES_OPTION) return;
+
+        try {
+            ContaCSV.RemoverTransacaoArquivo(conta1, indice + 1);
+            ContaCSV.sincronizarContas(conta1, conta2);
+            atualizarDadosTelas();
+            JOptionPane.showMessageDialog(this, "Transação excluída com sucesso!");
+        } catch (ArquivoDadosException | ValorInvalidoException ex) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    ex.getMessage(),
+                    "Erro ao Excluir",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+    }
+
     private void abrirDialogoExportar() {
         String[] opcoes = {
                 "1 - Temporal (Entre dois meses)",
@@ -790,7 +860,7 @@ public class TelaInicial extends JFrame {
             atualizarDadosTelas();
             JOptionPane.showMessageDialog(this, "Conta e arquivo CSV apagados com sucesso!");
 
-        } catch (ArquivoDadosException ex) {
+        } catch (ArquivoDadosException | ValorInvalidoException ex) {
             JOptionPane.showMessageDialog(this, "Erro ao apagar o arquivo: " + ex.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
